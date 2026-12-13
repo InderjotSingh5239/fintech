@@ -1,0 +1,6 @@
+{
+  "name": "FinSight AI — Investment Dashboard",
+  "description": "Multi-market investment intelligence and portfolio analytics dashboard for NSE and NASDAQ holdings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

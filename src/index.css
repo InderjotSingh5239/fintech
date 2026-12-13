@@ -1,0 +1,189 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-light-primary: #006591;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #0EA5E9;
+  --color-light-on-primary-container: #003751;
+  --color-light-secondary: #006C49;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #6CF8BB;
+  --color-light-on-secondary-container: #00714D;
+  --color-light-tertiary: #8A5100;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #DE8712;
+  --color-light-on-tertiary-container: #4D2B00;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-background: #FAF8FF;
+  --color-light-on-background: #151B2B;
+  --color-light-surface: #FAF8FF;
+  --color-light-surface-dim: #D4D9EF;
+  --color-light-surface-bright: #FAF8FF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F2F3FF;
+  --color-light-surface-container: #EAEDFF;
+  --color-light-surface-container-high: #E2E7FD;
+  --color-light-surface-container-highest: #DDE2F8;
+  --color-light-on-surface: #151B2B;
+  --color-light-surface-variant: #DAE4EE;
+  --color-light-on-surface-variant: #3E4850;
+  --color-light-outline: #6E7881;
+  --color-light-outline-variant: #BEC8D2;
+  --color-light-inverse-surface: #2A3040;
+  --color-light-inverse-on-surface: #EEF0FF;
+  --color-light-inverse-primary: #89CEFF;
+
+  --color-dark-primary: #89CEFF;
+  --color-dark-on-primary: #00344D;
+  --color-dark-primary-container: #0EA5E9;
+  --color-dark-on-primary-container: #003751;
+  --color-dark-secondary: #4EDEA3;
+  --color-dark-on-secondary: #003824;
+  --color-dark-secondary-container: #00A572;
+  --color-dark-on-secondary-container: #002114;
+  --color-dark-tertiary: #FFB86E;
+  --color-dark-on-tertiary: #492900;
+  --color-dark-tertiary-container: #DE8712;
+  --color-dark-on-tertiary-container: #4D2B00;
+  --color-dark-error: #FFB4AB;
+  --color-dark-on-error: #690005;
+  --color-dark-error-container: #93000A;
+  --color-dark-on-error-container: #FFDAD6;
+  --color-dark-background: #0D1322;
+  --color-dark-on-background: #DDE2F8;
+  --color-dark-surface: #0D1322;
+  --color-dark-surface-dim: #0D1322;
+  --color-dark-surface-bright: #33394A;
+  --color-dark-surface-container-lowest: #080E1D;
+  --color-dark-surface-container-low: #151B2B;
+  --color-dark-surface-container: #191F2F;
+  --color-dark-surface-container-high: #242A3A;
+  --color-dark-surface-container-highest: #2F3445;
+  --color-dark-on-surface: #DDE2F8;
+  --color-dark-surface-variant: #3E4850;
+  --color-dark-on-surface-variant: #BEC8D2;
+  --color-dark-outline: #88929B;
+  --color-dark-outline-variant: #3E4850;
+  --color-dark-inverse-surface: #DDE2F8;
+  --color-dark-inverse-on-surface: #2A3040;
+  --color-dark-inverse-primary: #006591;
+
+  --radius-sm: 4px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 24px;
+  --spacing-mobile-margin: 16px;
+
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-headline: "Plus Jakarta Sans", sans-serif;
+  --font-title: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --font-label: "Plus Jakarta Sans", sans-serif;
+  --font-mono: "Spline Sans Mono", monospace;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--letter-spacing: -0.75px;
+  --text-display-lg--font-weight: 700;
+
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--letter-spacing: -0.4px;
+  --text-headline-lg--font-weight: 600;
+
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--letter-spacing: -0.25px;
+  --text-headline-md--font-weight: 600;
+
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--letter-spacing: -0.15px;
+  --text-title-lg--font-weight: 600;
+
+  --text-title-md: 15px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--letter-spacing: 0px;
+  --text-title-md--font-weight: 600;
+
+  --text-body-lg: 15px;
+  --text-body-lg--line-height: 22px;
+  --text-body-lg--letter-spacing: 0px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 13px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-body-sm--letter-spacing: 0.1px;
+  --text-body-sm--font-weight: 400;
+
+  --text-label-lg: 13px;
+  --text-label-lg--line-height: 18px;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 500;
+
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.2px;
+  --text-label-md--font-weight: 500;
+
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.3px;
+  --text-label-sm--font-weight: 500;
+
+  --text-mono-lg: 15px;
+  --text-mono-lg--line-height: 20px;
+  --text-mono-lg--letter-spacing: -0.2px;
+  --text-mono-lg--font-weight: 500;
+
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--letter-spacing: 0px;
+  --text-mono-sm--font-weight: 500;
+
+  --duration-state-change: 100ms;
+  --duration-surface-enter: 200ms;
+  --duration-surface-exit: 150ms;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
