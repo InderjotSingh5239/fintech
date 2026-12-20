@@ -2,78 +2,82 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-light-primary: #006591;
+  /* Light Theme — Clean Institutional Slate */
+  --color-light-primary: #0284C7;
   --color-light-on-primary: #FFFFFF;
-  --color-light-primary-container: #0EA5E9;
-  --color-light-on-primary-container: #003751;
-  --color-light-secondary: #006C49;
+  --color-light-primary-container: #E0F2FE;
+  --color-light-on-primary-container: #075985;
+  --color-light-secondary: #059669;
   --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #6CF8BB;
-  --color-light-on-secondary-container: #00714D;
-  --color-light-tertiary: #8A5100;
+  --color-light-secondary-container: #D1FAE5;
+  --color-light-on-secondary-container: #065F46;
+  --color-light-tertiary: #D97706;
   --color-light-on-tertiary: #FFFFFF;
-  --color-light-tertiary-container: #DE8712;
-  --color-light-on-tertiary-container: #4D2B00;
-  --color-light-error: #BA1A1A;
+  --color-light-tertiary-container: #FEF3C7;
+  --color-light-on-tertiary-container: #92400E;
+  --color-light-violet: #7C3AED;
+  --color-light-error: #DC2626;
   --color-light-on-error: #FFFFFF;
-  --color-light-error-container: #FFDAD6;
-  --color-light-on-error-container: #93000A;
-  --color-light-background: #FAF8FF;
-  --color-light-on-background: #151B2B;
-  --color-light-surface: #FAF8FF;
-  --color-light-surface-dim: #D4D9EF;
-  --color-light-surface-bright: #FAF8FF;
+  --color-light-error-container: #FEE2E2;
+  --color-light-on-error-container: #991B1B;
+  --color-light-background: #F4F7FB;
+  --color-light-on-background: #0F172A;
+  --color-light-surface: #F8FAFC;
+  --color-light-surface-dim: #E2E8F0;
+  --color-light-surface-bright: #FFFFFF;
   --color-light-surface-container-lowest: #FFFFFF;
-  --color-light-surface-container-low: #F2F3FF;
-  --color-light-surface-container: #EAEDFF;
-  --color-light-surface-container-high: #E2E7FD;
-  --color-light-surface-container-highest: #DDE2F8;
-  --color-light-on-surface: #151B2B;
-  --color-light-surface-variant: #DAE4EE;
-  --color-light-on-surface-variant: #3E4850;
-  --color-light-outline: #6E7881;
-  --color-light-outline-variant: #BEC8D2;
-  --color-light-inverse-surface: #2A3040;
-  --color-light-inverse-on-surface: #EEF0FF;
-  --color-light-inverse-primary: #89CEFF;
+  --color-light-surface-container-low: #FFFFFF;
+  --color-light-surface-container: #F1F5F9;
+  --color-light-surface-container-high: #E2E8F0;
+  --color-light-surface-container-highest: #CBD5E1;
+  --color-light-on-surface: #0F172A;
+  --color-light-surface-variant: #E2E8F0;
+  --color-light-on-surface-variant: #475569;
+  --color-light-outline: #64748B;
+  --color-light-outline-variant: #CBD5E1;
+  --color-light-inverse-surface: #0F172A;
+  --color-light-inverse-on-surface: #F8FAFC;
+  --color-light-inverse-primary: #22D3EE;
 
-  --color-dark-primary: #89CEFF;
-  --color-dark-on-primary: #00344D;
-  --color-dark-primary-container: #0EA5E9;
-  --color-dark-on-primary-container: #003751;
-  --color-dark-secondary: #4EDEA3;
-  --color-dark-on-secondary: #003824;
-  --color-dark-secondary-container: #00A572;
-  --color-dark-on-secondary-container: #002114;
-  --color-dark-tertiary: #FFB86E;
-  --color-dark-on-tertiary: #492900;
-  --color-dark-tertiary-container: #DE8712;
-  --color-dark-on-tertiary-container: #4D2B00;
-  --color-dark-error: #FFB4AB;
-  --color-dark-on-error: #690005;
-  --color-dark-error-container: #93000A;
-  --color-dark-on-error-container: #FFDAD6;
-  --color-dark-background: #0D1322;
-  --color-dark-on-background: #DDE2F8;
-  --color-dark-surface: #0D1322;
-  --color-dark-surface-dim: #0D1322;
-  --color-dark-surface-bright: #33394A;
-  --color-dark-surface-container-lowest: #080E1D;
-  --color-dark-surface-container-low: #151B2B;
-  --color-dark-surface-container: #191F2F;
-  --color-dark-surface-container-high: #242A3A;
-  --color-dark-surface-container-highest: #2F3445;
-  --color-dark-on-surface: #DDE2F8;
-  --color-dark-surface-variant: #3E4850;
-  --color-dark-on-surface-variant: #BEC8D2;
-  --color-dark-outline: #88929B;
-  --color-dark-outline-variant: #3E4850;
-  --color-dark-inverse-surface: #DDE2F8;
-  --color-dark-inverse-on-surface: #2A3040;
-  --color-dark-inverse-primary: #006591;
+  /* Dark Theme — Midnight Navy / Deep Charcoal + Dark Slate + Electric Cyan / Violet / Emerald / Amber */
+  --color-dark-primary: #22D3EE;
+  --color-dark-on-primary: #062833;
+  --color-dark-primary-container: #0891B2;
+  --color-dark-on-primary-container: #ECFEFF;
+  --color-dark-secondary: #34D399;
+  --color-dark-on-secondary: #052E16;
+  --color-dark-secondary-container: #065F46;
+  --color-dark-on-secondary-container: #A7F3D0;
+  --color-dark-tertiary: #FBBF24;
+  --color-dark-on-tertiary: #451A03;
+  --color-dark-tertiary-container: #78350F;
+  --color-dark-on-tertiary-container: #FDE68A;
+  --color-dark-violet: #A78BFA;
+  --color-dark-error: #FB7185;
+  --color-dark-on-error: #4C0519;
+  --color-dark-error-container: #881337;
+  --color-dark-on-error-container: #FFE4E6;
+  --color-dark-background: #070B14;
+  --color-dark-on-background: #F1F5F9;
+  --color-dark-surface: #0B1120;
+  --color-dark-surface-dim: #070B14;
+  --color-dark-surface-bright: #1E293B;
+  --color-dark-surface-container-lowest: #090E1A;
+  --color-dark-surface-container-low: #111827;
+  --color-dark-surface-container: #161F31;
+  --color-dark-surface-container-high: #1E293B;
+  --color-dark-surface-container-highest: #293548;
+  --color-dark-on-surface: #F1F5F9;
+  --color-dark-surface-variant: #1E293B;
+  --color-dark-on-surface-variant: #94A3B8;
+  --color-dark-outline: #64748B;
+  --color-dark-outline-variant: #1E293B;
+  --color-dark-inverse-surface: #F1F5F9;
+  --color-dark-inverse-on-surface: #0F172A;
+  --color-dark-inverse-primary: #0284C7;
 
-  --radius-sm: 4px;
-  --radius-DEFAULT: 8px;
+  --radius-sm: 6px;
+  --radius-DEFAULT: 10px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
@@ -87,15 +91,15 @@
   --spacing-page-margin: 24px;
   --spacing-mobile-margin: 16px;
 
-  --font-display: "Plus Jakarta Sans", sans-serif;
-  --font-headline: "Plus Jakarta Sans", sans-serif;
-  --font-title: "Plus Jakarta Sans", sans-serif;
-  --font-body: "Plus Jakarta Sans", sans-serif;
-  --font-label: "Plus Jakarta Sans", sans-serif;
-  --font-mono: "Spline Sans Mono", monospace;
+  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-headline: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-title: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-body: "Inter", "Plus Jakarta Sans", sans-serif;
+  --font-label: "Inter", "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
 
-  --text-display-lg: 36px;
-  --text-display-lg--line-height: 44px;
+  --text-display-lg: 34px;
+  --text-display-lg--line-height: 42px;
   --text-display-lg--letter-spacing: -0.75px;
   --text-display-lg--font-weight: 700;
 
@@ -109,57 +113,50 @@
   --text-headline-md--letter-spacing: -0.25px;
   --text-headline-md--font-weight: 600;
 
-  --text-title-lg: 18px;
+  --text-title-lg: 17px;
   --text-title-lg--line-height: 24px;
   --text-title-lg--letter-spacing: -0.15px;
   --text-title-lg--font-weight: 600;
 
-  --text-title-md: 15px;
-  --text-title-md--line-height: 22px;
+  --text-title-md: 14px;
+  --text-title-md--line-height: 20px;
   --text-title-md--letter-spacing: 0px;
   --text-title-md--font-weight: 600;
 
   --text-body-lg: 15px;
   --text-body-lg--line-height: 22px;
-  --text-body-lg--letter-spacing: 0px;
   --text-body-lg--font-weight: 400;
 
   --text-body-md: 13px;
   --text-body-md--line-height: 20px;
-  --text-body-md--letter-spacing: 0px;
   --text-body-md--font-weight: 400;
 
   --text-body-sm: 12px;
-  --text-body-sm--line-height: 16px;
-  --text-body-sm--letter-spacing: 0.1px;
+  --text-body-sm--line-height: 17px;
   --text-body-sm--font-weight: 400;
 
   --text-label-lg: 13px;
   --text-label-lg--line-height: 18px;
-  --text-label-lg--letter-spacing: 0.1px;
   --text-label-lg--font-weight: 500;
 
   --text-label-md: 12px;
   --text-label-md--line-height: 16px;
-  --text-label-md--letter-spacing: 0.2px;
   --text-label-md--font-weight: 500;
 
   --text-label-sm: 11px;
   --text-label-sm--line-height: 14px;
-  --text-label-sm--letter-spacing: 0.3px;
+  --text-label-sm--letter-spacing: 0.25px;
   --text-label-sm--font-weight: 500;
 
   --text-mono-lg: 15px;
   --text-mono-lg--line-height: 20px;
-  --text-mono-lg--letter-spacing: -0.2px;
   --text-mono-lg--font-weight: 500;
 
   --text-mono-sm: 12px;
   --text-mono-sm--line-height: 16px;
-  --text-mono-sm--letter-spacing: 0px;
   --text-mono-sm--font-weight: 500;
 
-  --duration-state-change: 100ms;
+  --duration-state-change: 120ms;
   --duration-surface-enter: 200ms;
   --duration-surface-exit: 150ms;
 }
@@ -179,6 +176,35 @@
 
 .material-symbols-filled {
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Subtle institutional card surface border & hover polish */
+.fs-card {
+  background-color: var(--color-light-surface-container-low);
+  border: 1px solid var(--color-light-outline-variant);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.dark .fs-card {
+  background-color: var(--color-dark-surface-container-low);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 4px 20px rgba(2, 6, 23, 0.35);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {

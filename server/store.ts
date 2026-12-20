@@ -12,7 +12,9 @@ import type {
   AlertRule,
   CurrencyCode,
   Holding,
+  ReportRecord,
   RiskTolerance,
+  SavedAiInsight,
   ThemeMode,
   Transaction,
   WatchlistItem,
@@ -52,6 +54,8 @@ export interface StoredPortfolioData {
   transactions: Transaction[];
   watchlist: WatchlistItem[];
   alerts: AlertRule[];
+  savedInsights?: SavedAiInsight[];
+  reports?: ReportRecord[];
 }
 
 interface StoreShape {
@@ -82,6 +86,8 @@ function createDefaultPortfolio(userId: string): StoredPortfolioData {
     transactions: structuredClone(INITIAL_TRANSACTIONS),
     watchlist: structuredClone(INITIAL_WATCHLIST),
     alerts: structuredClone(INITIAL_ALERTS),
+    savedInsights: [],
+    reports: [],
   };
 }
 
@@ -208,6 +214,7 @@ export function sanitizeUser(user: StoredUser) {
     currency: user.currency,
     theme: user.theme,
     fxRate: user.fxRate,
+    authProvider: (user.id === "demo-aarav" ? "demo" : "local") as "demo" | "local",
   };
 }
 

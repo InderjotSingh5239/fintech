@@ -1,17 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AiIntelligenceView } from "./components/AiIntelligenceView";
-import { AssetDetailView } from "./components/AssetDetailView";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { AuthOnboardingView, type AuthSuccessPayload } from "./components/AuthOnboardingView";
 import { DashboardView } from "./components/DashboardView";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Header } from "./components/Header";
-import { MarketsView } from "./components/MarketsView";
-import { PortfolioView } from "./components/PortfolioView";
+import { DashboardSkeleton, ViewSkeleton } from "./components/LoadingSkeleton";
 import { RecordTradeModal } from "./components/RecordTradeModal";
-import { ReportsView } from "./components/ReportsView";
-import { RiskView } from "./components/RiskView";
-import { SettingsView } from "./components/SettingsView";
 import { Sidebar } from "./components/Sidebar";
-import { WatchlistView } from "./components/WatchlistView";
 import {
   INITIAL_AI_INSIGHTS,
   INITIAL_ALERTS,
@@ -24,20 +18,51 @@ import {
 import type {
   AiInsightsState,
   AlertRule,
+  AssetClass,
   CurrencyCode,
+  Exchange,
   Holding,
   MarketFeedMeta,
   MarketIndex,
+  MarketNewsItem,
   MarketUniverseItem,
   NavRoute,
   QuantDiagnostics,
+  ReportRecord,
+  SavedAiInsight,
   ThemeMode,
   Transaction,
   UserProfile,
   WatchlistItem,
 } from "./types/investment";
+import { apiFetch } from "./utils/api";
 import { DEFAULT_FX_RATE } from "./utils/formatters";
 import { computePortfolioMetrics } from "./utils/portfolioMath";
+
+const PortfolioView = lazy(() =>
+  import("./components/PortfolioView").then((m) => ({ default: m.PortfolioView }))
+);
+const MarketsView = lazy(() =>
+  import("./components/MarketsView").then((m) => ({ default: m.MarketsView }))
+);
+const RiskView = lazy(() =>
+  import("./components/RiskView").then((m) => ({ default: m.RiskView }))
+);
+const AiIntelligenceView = lazy(() =>
+  import("./components/AiIntelligenceView").then((m) => ({ default: m.AiIntelligenceView }))
+);
+const WatchlistView = lazy(() =>
+  import("./components/WatchlistView").then((m) => ({ default: m.WatchlistView }))
+);
+const ReportsView = lazy(() =>
+  import("./components/ReportsView").then((m) => ({ default: m.ReportsView }))
+);
+const SettingsView = lazy(() =>
+  import("./components/SettingsView").then((m) => ({ default: m.SettingsView }))
+);
+const AssetDetailView = lazy(() =>
+  import("./components/AssetDetailView").then((m) => ({ default: m.AssetDetailView }))
+);
 
 const DEFAULT_PROFILE: UserProfile = {
   name: "Aarav Mehta",
@@ -46,6 +71,7 @@ const DEFAULT_PROFILE: UserProfile = {
   riskTolerance: "Moderate",
   marketFocus: "Both",
   onboarded: true,
+  authProvider: "demo",
 };
 
 const ROUTE_BACK_LABELS: Record<NavRoute, string> = {
@@ -61,7 +87,6 @@ const ROUTE_BACK_LABELS: Record<NavRoute, string> = {
 };
 
 export default function App() {
-  // JWT Bearer token kept strictly in React memory (never persisted to localStorage)
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
   const [sessionBootstrapping, setSessionBootstrapping] = useState<boolean>(true);
@@ -77,6 +102,11 @@ export default function App() {
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>(INITIAL_WATCHLIST);
   const [indices, setIndices] = useState<MarketIndex[]>(INITIAL_INDICES);
   const [universe, setUniverse] = useState<MarketUniverseItem[]>(MARKET_UNIVERSE);
+  const [news, setNews] = useState<MarketNewsItem[]>([]);
+  const [newsMeta, setNewsMeta] = useState<MarketFeedMeta | null>(null);
+  const [savedInsights, setSavedInsights] = useState<SavedAiInsight[]>([]);
+  const [reports, setReports] = useState<ReportRecord[]>([]);
+
   const [currency, setCurrency] = useState<CurrencyCode>("INR");
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [fxRate, setFxRate] = useState<number>(DEFAULT_FX_RATE);
@@ -94,7 +124,6 @@ export default function App() {
   const [quantDiagnostics, setQuantDiagnostics] = useState<QuantDiagnostics | null>(null);
   const [quantLoading, setQuantLoading] = useState(false);
 
-  // Sync dark class on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (theme === "dark") {
@@ -106,50 +135,57 @@ export default function App() {
 
   const applyServerUser = useCallback((user: AuthSuccessPayload["user"]) => {
     setProfile({
+      id: user.id,
       name: user.name,
       email: user.email,
       tier: user.tier,
       riskTolerance: user.riskTolerance,
       marketFocus: user.marketFocus,
       onboarded: true,
+      authProvider: user.authProvider ?? "local",
     });
     setCurrency(user.currency);
     setTheme(user.theme);
     setFxRate(user.fxRate);
   }, []);
 
-  const fetchQuantDiagnostics = useCallback(async (tokenOverride?: string) => {
-    const tokenToUse = tokenOverride ?? authToken;
-    if (!tokenToUse) return;
-    setQuantLoading(true);
-    try {
-      const res = await fetch("/api/analytics/portfolio", {
-        headers: { Authorization: `Bearer ${tokenToUse}` },
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as QuantDiagnostics;
-      setQuantDiagnostics(data);
-    } catch {
-      // Keep existing diagnostics if transient failure
-    } finally {
-      setQuantLoading(false);
-    }
-  }, [authToken]);
+  const fetchQuantDiagnostics = useCallback(
+    async (tokenOverride?: string) => {
+      const tokenToUse = tokenOverride ?? authToken;
+      if (!tokenToUse) return;
+      setQuantLoading(true);
+      try {
+        const data = await apiFetch<QuantDiagnostics>("/api/analytics/portfolio", {
+          token: tokenToUse,
+        });
+        setQuantDiagnostics(data);
+      } catch {
+        // Keep existing diagnostics if transient failure
+      } finally {
+        setQuantLoading(false);
+      }
+    },
+    [authToken]
+  );
 
   const loadPortfolioFromServer = useCallback(
     async (token: string) => {
-      const res = await fetch("/api/portfolio", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        throw new Error("Unable to load portfolio from server.");
-      }
-      const data = await res.json();
+      const data = await apiFetch<{
+        user?: AuthSuccessPayload["user"];
+        holdings?: Holding[];
+        transactions?: Transaction[];
+        watchlist?: WatchlistItem[];
+        alerts?: AlertRule[];
+        savedInsights?: SavedAiInsight[];
+        reports?: ReportRecord[];
+      }>("/api/portfolio", { token });
       if (data.user) applyServerUser(data.user);
       if (Array.isArray(data.holdings)) setHoldings(data.holdings);
       if (Array.isArray(data.transactions)) setTransactions(data.transactions);
       if (Array.isArray(data.watchlist)) setWatchlist(data.watchlist);
       if (Array.isArray(data.alerts)) setAlerts(data.alerts);
+      if (Array.isArray(data.savedInsights)) setSavedInsights(data.savedInsights);
+      if (Array.isArray(data.reports)) setReports(data.reports);
       fetchQuantDiagnostics(token);
     },
     [applyServerUser, fetchQuantDiagnostics]
@@ -182,11 +218,7 @@ export default function App() {
           })
         );
       }
-      if (
-        typeof data.fxRate === "number" &&
-        data.fxRate > 10 &&
-        data.meta?.source !== "demonstration"
-      ) {
+      if (typeof data.fxRate === "number" && data.fxRate > 10 && data.meta?.source !== "demonstration") {
         setFxRate(data.fxRate);
       }
     },
@@ -197,14 +229,17 @@ export default function App() {
     async (forceRefresh = false) => {
       setMarketRefreshing(true);
       try {
-        const res = await fetch(forceRefresh ? "/api/market/refresh" : "/api/market/quotes", {
+        const data = await apiFetch<{
+          meta?: MarketFeedMeta;
+          fxRate?: number;
+          indices?: MarketIndex[];
+          quotes?: MarketUniverseItem[];
+        }>(forceRefresh ? "/api/market/refresh" : "/api/market/quotes", {
           method: forceRefresh ? "POST" : "GET",
         });
-        if (!res.ok) return;
-        const data = await res.json();
         applyMarketSnapshot(data);
       } catch {
-        // Keep current snapshot if network request fails
+        // Keep current snapshot if transient failure
       } finally {
         setMarketRefreshing(false);
       }
@@ -212,27 +247,41 @@ export default function App() {
     [applyMarketSnapshot]
   );
 
-  // Establish initial demo JWT session against REST API and fetch market quotes on mount
+  const fetchNews = useCallback(async () => {
+    try {
+      const data = await apiFetch<{ meta: MarketFeedMeta; items: MarketNewsItem[] }>("/api/market/news");
+      if (data.meta) setNewsMeta(data.meta);
+      if (Array.isArray(data.items)) setNews(data.items);
+    } catch {
+      // Ignore transient news fetch error
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     async function bootstrapDemo() {
       try {
-        const [authRes, marketRes] = await Promise.all([
-          fetch("/api/auth/demo", { method: "POST" }),
-          fetch("/api/market/quotes"),
+        const [session, marketData, newsData] = await Promise.all([
+          apiFetch<AuthSuccessPayload>("/api/auth/demo", { method: "POST" }),
+          apiFetch<{
+            meta?: MarketFeedMeta;
+            fxRate?: number;
+            indices?: MarketIndex[];
+            quotes?: MarketUniverseItem[];
+          }>("/api/market/quotes").catch(() => null),
+          apiFetch<{ meta: MarketFeedMeta; items: MarketNewsItem[] }>("/api/market/news").catch(() => null),
         ]);
-        if (!authRes.ok) throw new Error("Failed to establish workspace session.");
-        const session = (await authRes.json()) as AuthSuccessPayload;
         if (cancelled) return;
         setAuthToken(session.token);
         await loadPortfolioFromServer(session.token);
-        if (marketRes.ok && !cancelled) {
-          const marketData = await marketRes.json();
-          applyMarketSnapshot(marketData);
+        if (marketData && !cancelled) applyMarketSnapshot(marketData);
+        if (newsData && !cancelled) {
+          setNewsMeta(newsData.meta);
+          setNews(newsData.items);
         }
       } catch (err) {
         if (!cancelled) {
-          setApiError(err instanceof Error ? err.message : "Server connection failed.");
+          setApiError(err instanceof Error ? err.message : "Unable to connect to backend API.");
         }
       } finally {
         if (!cancelled) setSessionBootstrapping(false);
@@ -244,7 +293,6 @@ export default function App() {
     };
   }, [loadPortfolioFromServer, applyMarketSnapshot]);
 
-  // Poll upstream quotes when live/delayed, or simulate ticks only when in demonstration mode
   useEffect(() => {
     if (!liveFeedActive) return;
     if (marketFeedMeta && marketFeedMeta.source !== "demonstration") {
@@ -283,20 +331,8 @@ export default function App() {
   }, [liveFeedActive, marketFeedMeta, fetchMarketQuotes]);
 
   const authedFetch = useCallback(
-    async (url: string, options?: RequestInit) => {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        ...(options?.headers as Record<string, string> | undefined),
-      };
-      if (authToken) {
-        headers.Authorization = `Bearer ${authToken}`;
-      }
-      const res = await fetch(url, { ...options, headers });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "API request failed.");
-      }
-      return data;
+    async <T = Record<string, unknown>>(url: string, options?: RequestInit): Promise<T> => {
+      return apiFetch<T>(url, { ...options, token: authToken });
     },
     [authToken]
   );
@@ -342,7 +378,10 @@ export default function App() {
     setAiLoading(true);
     setAiError(null);
     try {
-      const data = await authedFetch("/api/ai/insights", {
+      const data = await authedFetch<{
+        confidencePct?: number;
+        insights?: Array<{ title: string; body: string }>;
+      }>("/api/ai/insights", {
         method: "POST",
         body: JSON.stringify({ portfolioSummary: buildSummaryPayload() }),
       });
@@ -357,6 +396,49 @@ export default function App() {
       setAiError(err instanceof Error ? err.message : "Failed to refresh AI insights.");
     } finally {
       setAiLoading(false);
+    }
+  };
+
+  const handleSaveAiInsight = async (input: Omit<SavedAiInsight, "id" | "createdAt">) => {
+    try {
+      const data = await authedFetch<{ savedInsights: SavedAiInsight[] }>("/api/ai/saved", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+      if (Array.isArray(data.savedInsights)) setSavedInsights(data.savedInsights);
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : "Unable to save AI insight.");
+    }
+  };
+
+  const handleDeleteSavedInsight = async (id: string) => {
+    try {
+      const data = await authedFetch<{ savedInsights: SavedAiInsight[] }>(
+        `/api/ai/saved/${encodeURIComponent(id)}`,
+        { method: "DELETE" }
+      );
+      if (Array.isArray(data.savedInsights)) setSavedInsights(data.savedInsights);
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : "Unable to delete insight.");
+    }
+  };
+
+  const handleLogReport = async (reportType: string, format: ReportRecord["format"]) => {
+    try {
+      const data = await authedFetch<{ reports: ReportRecord[] }>("/api/reports", {
+        method: "POST",
+        body: JSON.stringify({
+          reportType,
+          format,
+          summary: {
+            totalValueInr: Math.round(metrics.totalValueInr),
+            holdingsCount: metrics.activeHoldingsCount,
+          },
+        }),
+      });
+      if (Array.isArray(data.reports)) setReports(data.reports);
+    } catch {
+      // Non-blocking audit log failure
     }
   };
 
@@ -388,10 +470,13 @@ export default function App() {
   }) => {
     setApiError(null);
     try {
-      const data = await authedFetch("/api/transactions", {
-        method: "POST",
-        body: JSON.stringify(trade),
-      });
+      const data = await authedFetch<{ holdings?: Holding[]; transactions?: Transaction[] }>(
+        "/api/transactions",
+        {
+          method: "POST",
+          body: JSON.stringify(trade),
+        }
+      );
       if (Array.isArray(data.holdings)) setHoldings(data.holdings);
       if (Array.isArray(data.transactions)) setTransactions(data.transactions);
       fetchQuantDiagnostics();
@@ -400,17 +485,51 @@ export default function App() {
     }
   };
 
+  const handleUpsertHolding = async (holdingInput: {
+    symbol: string;
+    name?: string;
+    exchange?: Exchange;
+    assetClass?: AssetClass;
+    sector?: string;
+    nativeCurrency?: CurrencyCode;
+    qty: number;
+    avgCostNative: number;
+  }) => {
+    setApiError(null);
+    const data = await authedFetch<{ holdings: Holding[] }>("/api/portfolio/holdings", {
+      method: "POST",
+      body: JSON.stringify(holdingInput),
+    });
+    if (Array.isArray(data.holdings)) setHoldings(data.holdings);
+    fetchQuantDiagnostics();
+  };
+
+  const handleDeleteHolding = async (symbol: string) => {
+    setApiError(null);
+    try {
+      const data = await authedFetch<{ holdings: Holding[] }>(
+        `/api/portfolio/holdings/${encodeURIComponent(symbol)}`,
+        { method: "DELETE" }
+      );
+      if (Array.isArray(data.holdings)) setHoldings(data.holdings);
+      fetchQuantDiagnostics();
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : "Unable to delete holding.");
+    }
+  };
+
   const handleToggleWatchlist = async (item: MarketUniverseItem) => {
     setApiError(null);
     const exists = watchlist.some((w) => w.symbol === item.symbol);
     try {
       const data = exists
-        ? await authedFetch(`/api/watchlist/${encodeURIComponent(item.symbol)}`, {
-            method: "DELETE",
-          })
-        : await authedFetch("/api/watchlist", {
+        ? await authedFetch<{ watchlist: WatchlistItem[] }>(
+            `/api/watchlist/${encodeURIComponent(item.symbol)}`,
+            { method: "DELETE" }
+          )
+        : await authedFetch<{ watchlist: WatchlistItem[] }>("/api/watchlist", {
             method: "POST",
-            body: JSON.stringify({ symbol: item.symbol }),
+            body: JSON.stringify(item),
           });
       if (Array.isArray(data.watchlist)) setWatchlist(data.watchlist);
     } catch (err) {
@@ -420,9 +539,9 @@ export default function App() {
 
   const handleAddWatchlist = async (item: MarketUniverseItem) => {
     try {
-      const data = await authedFetch("/api/watchlist", {
+      const data = await authedFetch<{ watchlist: WatchlistItem[] }>("/api/watchlist", {
         method: "POST",
-        body: JSON.stringify({ symbol: item.symbol }),
+        body: JSON.stringify(item),
       });
       if (Array.isArray(data.watchlist)) setWatchlist(data.watchlist);
     } catch (err) {
@@ -432,9 +551,10 @@ export default function App() {
 
   const handleRemoveWatchlist = async (symbol: string) => {
     try {
-      const data = await authedFetch(`/api/watchlist/${encodeURIComponent(symbol)}`, {
-        method: "DELETE",
-      });
+      const data = await authedFetch<{ watchlist: WatchlistItem[] }>(
+        `/api/watchlist/${encodeURIComponent(symbol)}`,
+        { method: "DELETE" }
+      );
       if (Array.isArray(data.watchlist)) setWatchlist(data.watchlist);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Unable to remove from watchlist.");
@@ -443,10 +563,13 @@ export default function App() {
 
   const handleUpdateWatchlistTarget = async (symbol: string, targetPrice: number) => {
     try {
-      const data = await authedFetch(`/api/watchlist/${encodeURIComponent(symbol)}`, {
-        method: "PATCH",
-        body: JSON.stringify({ targetPriceNative: targetPrice }),
-      });
+      const data = await authedFetch<{ watchlist: WatchlistItem[] }>(
+        `/api/watchlist/${encodeURIComponent(symbol)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ targetPriceNative: targetPrice }),
+        }
+      );
       if (Array.isArray(data.watchlist)) setWatchlist(data.watchlist);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Unable to update target price.");
@@ -455,7 +578,7 @@ export default function App() {
 
   const handleAddAlert = async (alertInput: Omit<AlertRule, "id" | "timestamp" | "triggered">) => {
     try {
-      const data = await authedFetch("/api/alerts", {
+      const data = await authedFetch<{ alerts: AlertRule[] }>("/api/alerts", {
         method: "POST",
         body: JSON.stringify(alertInput),
       });
@@ -467,7 +590,9 @@ export default function App() {
 
   const handleClearAlerts = async () => {
     try {
-      const data = await authedFetch("/api/alerts/mark-read", { method: "PATCH" });
+      const data = await authedFetch<{ alerts: AlertRule[] }>("/api/alerts/mark-read", {
+        method: "PATCH",
+      });
       if (Array.isArray(data.alerts)) setAlerts(data.alerts);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Unable to mark alerts read.");
@@ -476,9 +601,10 @@ export default function App() {
 
   const handleDeleteAlert = async (id: string) => {
     try {
-      const data = await authedFetch(`/api/alerts/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+      const data = await authedFetch<{ alerts: AlertRule[] }>(
+        `/api/alerts/${encodeURIComponent(id)}`,
+        { method: "DELETE" }
+      );
       if (Array.isArray(data.alerts)) setAlerts(data.alerts);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Unable to delete alert.");
@@ -524,12 +650,22 @@ export default function App() {
 
   const handleResetDemo = async () => {
     try {
-      const data = await authedFetch("/api/portfolio/reset", { method: "POST" });
+      const data = await authedFetch<{
+        user?: AuthSuccessPayload["user"];
+        holdings?: Holding[];
+        transactions?: Transaction[];
+        watchlist?: WatchlistItem[];
+        alerts?: AlertRule[];
+        savedInsights?: SavedAiInsight[];
+        reports?: ReportRecord[];
+      }>("/api/portfolio/reset", { method: "POST" });
       if (data.user) applyServerUser(data.user);
       if (Array.isArray(data.holdings)) setHoldings(data.holdings);
       if (Array.isArray(data.transactions)) setTransactions(data.transactions);
       if (Array.isArray(data.watchlist)) setWatchlist(data.watchlist);
       if (Array.isArray(data.alerts)) setAlerts(data.alerts);
+      if (Array.isArray(data.savedInsights)) setSavedInsights(data.savedInsights);
+      if (Array.isArray(data.reports)) setReports(data.reports);
       setIndices(INITIAL_INDICES);
       setUniverse(MARKET_UNIVERSE);
       setAiInsights(INITIAL_AI_INSIGHTS);
@@ -550,7 +686,7 @@ export default function App() {
     setApiError(null);
     try {
       await loadPortfolioFromServer(payload.token);
-      await fetchMarketQuotes(false);
+      await Promise.all([fetchMarketQuotes(false), fetchNews()]);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Unable to load portfolio.");
     }
@@ -566,8 +702,20 @@ export default function App() {
     );
   }
 
-  const selectedAsset =
-    universe.find((u) => u.symbol === selectedAssetSymbol) ?? universe[0];
+  const selectedAsset: MarketUniverseItem =
+    universe.find((u) => u.symbol === selectedAssetSymbol) ?? {
+      symbol: selectedAssetSymbol,
+      name: selectedAssetSymbol,
+      exchange: "NASDAQ",
+      assetClass: "US Equities",
+      sector: "Equities",
+      nativeCurrency: "USD",
+      ltpNative: 100,
+      change24hPct: 0,
+      beta: 1.0,
+      peRatio: 0,
+      marketCapLabel: "—",
+    };
   const selectedHolding = holdings.find((h) => h.symbol === selectedAssetSymbol);
 
   return (
@@ -587,6 +735,8 @@ export default function App() {
           activeRoute={activeRoute}
           currency={currency}
           onCurrencyChange={handleCurrencyChange}
+          theme={theme}
+          onThemeChange={handleThemeChange}
           liveFeedActive={liveFeedActive}
           marketFeedMeta={marketFeedMeta}
           onToggleLiveFeed={() => setLiveFeedActive((v) => !v)}
@@ -600,11 +750,11 @@ export default function App() {
           onOpenTradeModal={() => handleOpenQuickTrade(undefined)}
         />
 
-        <main className="p-page-margin max-w-[1440px] w-full mx-auto flex-1 flex flex-col gap-gutter-lg">
+        <main className="p-4 sm:p-6 max-w-[1440px] w-full mx-auto flex-1 flex flex-col gap-5">
           {apiError && (
             <div
               role="alert"
-              className="p-gutter-md rounded bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-body text-body-sm flex items-center justify-between gap-gutter-md"
+              className="p-3 rounded-lg bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-body text-body-sm flex items-center justify-between gap-3"
             >
               <span>{apiError}</span>
               <button
@@ -617,151 +767,167 @@ export default function App() {
             </div>
           )}
 
-          {sessionBootstrapping && !authToken ? (
-            <div className="py-section text-center font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Loading portfolio workspace...
-            </div>
-          ) : (
-            <>
-              {activeRoute === "dashboard" && (
-                <DashboardView
-                  currency={currency}
-                  fxRate={fxRate}
-                  metrics={metrics}
-                  holdings={holdings}
-                  indices={indices}
-                  watchlist={watchlist}
-                  transactions={transactions}
-                  aiInsights={aiInsights}
-                  aiLoading={aiLoading}
-                  aiError={aiError}
-                  onRefreshAiInsights={handleRefreshAiInsights}
-                  onNavigate={handleNavigate}
-                  onInspectAsset={handleInspectAsset}
-                />
-              )}
+          <ErrorBoundary onReset={() => setActiveRoute("dashboard")}>
+            {sessionBootstrapping && !authToken ? (
+              <DashboardSkeleton />
+            ) : (
+              <Suspense fallback={<ViewSkeleton />}>
+                {activeRoute === "dashboard" && (
+                  <DashboardView
+                    authToken={authToken}
+                    theme={theme}
+                    currency={currency}
+                    fxRate={fxRate}
+                    metrics={metrics}
+                    holdings={holdings}
+                    indices={indices}
+                    watchlist={watchlist}
+                    transactions={transactions}
+                    news={news}
+                    newsMeta={newsMeta}
+                    aiInsights={aiInsights}
+                    aiLoading={aiLoading}
+                    aiError={aiError}
+                    onRefreshAiInsights={handleRefreshAiInsights}
+                    onNavigate={handleNavigate}
+                    onInspectAsset={handleInspectAsset}
+                  />
+                )}
 
-              {activeRoute === "portfolio" && (
-                <PortfolioView
-                  holdings={holdings}
-                  transactions={transactions}
-                  metrics={metrics}
-                  currency={currency}
-                  fxRate={fxRate}
-                  onInspectAsset={handleInspectAsset}
-                  onQuickTrade={(sym) => handleOpenQuickTrade(sym)}
-                />
-              )}
+                {activeRoute === "portfolio" && (
+                  <PortfolioView
+                    holdings={holdings}
+                    transactions={transactions}
+                    universe={universe}
+                    metrics={metrics}
+                    currency={currency}
+                    fxRate={fxRate}
+                    onInspectAsset={handleInspectAsset}
+                    onQuickTrade={(sym) => handleOpenQuickTrade(sym)}
+                    onUpsertHolding={handleUpsertHolding}
+                    onDeleteHolding={handleDeleteHolding}
+                  />
+                )}
 
-              {activeRoute === "markets" && (
-                <MarketsView
-                  indices={indices}
-                  universe={universe}
-                  watchlist={watchlist}
-                  fxRate={fxRate}
-                  marketFeedMeta={marketFeedMeta}
-                  marketRefreshing={marketRefreshing}
-                  onRefreshMarketData={() => fetchMarketQuotes(true)}
-                  onToggleWatchlist={handleToggleWatchlist}
-                  onInspectAsset={handleInspectAsset}
-                  onQuickTrade={(sym) => handleOpenQuickTrade(sym)}
-                />
-              )}
+                {activeRoute === "markets" && (
+                  <MarketsView
+                    theme={theme}
+                    indices={indices}
+                    universe={universe}
+                    watchlist={watchlist}
+                    news={news}
+                    newsMeta={newsMeta}
+                    fxRate={fxRate}
+                    marketFeedMeta={marketFeedMeta}
+                    marketRefreshing={marketRefreshing}
+                    onRefreshMarketData={() => fetchMarketQuotes(true)}
+                    onToggleWatchlist={handleToggleWatchlist}
+                    onInspectAsset={handleInspectAsset}
+                    onQuickTrade={(sym) => handleOpenQuickTrade(sym)}
+                  />
+                )}
 
-              {activeRoute === "risk" && (
-                <RiskView
-                  metrics={metrics}
-                  holdings={holdings}
-                  currency={currency}
-                  fxRate={fxRate}
-                  quantDiagnostics={quantDiagnostics}
-                  quantLoading={quantLoading}
-                  onRefreshQuant={() => fetchQuantDiagnostics()}
-                />
-              )}
+                {activeRoute === "risk" && (
+                  <RiskView
+                    metrics={metrics}
+                    holdings={holdings}
+                    currency={currency}
+                    fxRate={fxRate}
+                    quantDiagnostics={quantDiagnostics}
+                    quantLoading={quantLoading}
+                    onRefreshQuant={() => fetchQuantDiagnostics()}
+                  />
+                )}
 
-              {activeRoute === "ai-assistant" && (
-                <AiIntelligenceView
-                  authToken={authToken}
-                  userName={profile.name}
-                  metrics={metrics}
-                  holdings={holdings}
-                  currency={currency}
-                  fxRate={fxRate}
-                  aiInsights={aiInsights}
-                  insightsLoading={aiLoading}
-                  insightsError={aiError}
-                  quantDiagnostics={quantDiagnostics}
-                  onRefreshInsights={handleRefreshAiInsights}
-                  buildSummaryPayload={buildSummaryPayload}
-                />
-              )}
+                {activeRoute === "ai-assistant" && (
+                  <AiIntelligenceView
+                    authToken={authToken}
+                    userName={profile.name}
+                    metrics={metrics}
+                    holdings={holdings}
+                    currency={currency}
+                    fxRate={fxRate}
+                    aiInsights={aiInsights}
+                    savedInsights={savedInsights}
+                    insightsLoading={aiLoading}
+                    insightsError={aiError}
+                    quantDiagnostics={quantDiagnostics}
+                    onRefreshInsights={handleRefreshAiInsights}
+                    onSaveInsight={handleSaveAiInsight}
+                    onDeleteSavedInsight={handleDeleteSavedInsight}
+                    buildSummaryPayload={buildSummaryPayload}
+                  />
+                )}
 
-              {activeRoute === "watchlist" && (
-                <WatchlistView
-                  watchlist={watchlist}
-                  universe={universe}
-                  alerts={alerts}
-                  onAddSymbol={handleAddWatchlist}
-                  onRemoveSymbol={handleRemoveWatchlist}
-                  onUpdateTarget={handleUpdateWatchlistTarget}
-                  onAddAlert={handleAddAlert}
-                  onDeleteAlert={handleDeleteAlert}
-                  onInspectAsset={handleInspectAsset}
-                  onQuickTrade={(sym) => handleOpenQuickTrade(sym)}
-                />
-              )}
+                {activeRoute === "watchlist" && (
+                  <WatchlistView
+                    watchlist={watchlist}
+                    universe={universe}
+                    alerts={alerts}
+                    onAddSymbol={handleAddWatchlist}
+                    onRemoveSymbol={handleRemoveWatchlist}
+                    onUpdateTarget={handleUpdateWatchlistTarget}
+                    onAddAlert={handleAddAlert}
+                    onDeleteAlert={handleDeleteAlert}
+                    onInspectAsset={handleInspectAsset}
+                    onQuickTrade={(sym) => handleOpenQuickTrade(sym)}
+                  />
+                )}
 
-              {activeRoute === "reports" && (
-                <ReportsView
-                  profile={profile}
-                  holdings={holdings}
-                  transactions={transactions}
-                  metrics={metrics}
-                  currency={currency}
-                  fxRate={fxRate}
-                />
-              )}
+                {activeRoute === "reports" && (
+                  <ReportsView
+                    profile={profile}
+                    holdings={holdings}
+                    transactions={transactions}
+                    reports={reports}
+                    metrics={metrics}
+                    currency={currency}
+                    fxRate={fxRate}
+                    onLogReport={handleLogReport}
+                  />
+                )}
 
-              {activeRoute === "settings" && (
-                <SettingsView
-                  profile={profile}
-                  onProfileChange={handleProfileChange}
-                  onOpenAuth={() => {
-                    setAuthToken(null);
-                    setIsAuthenticated(false);
-                  }}
-                  theme={theme}
-                  onThemeChange={handleThemeChange}
-                  currency={currency}
-                  onCurrencyChange={handleCurrencyChange}
-                  fxRate={fxRate}
-                  onFxRateChange={handleFxRateChange}
-                  liveFeedActive={liveFeedActive}
-                  onToggleLiveFeed={() => setLiveFeedActive((v) => !v)}
-                  onResetDemo={handleResetDemo}
-                />
-              )}
+                {activeRoute === "settings" && (
+                  <SettingsView
+                    profile={profile}
+                    onProfileChange={handleProfileChange}
+                    onOpenAuth={() => {
+                      setAuthToken(null);
+                      setIsAuthenticated(false);
+                    }}
+                    theme={theme}
+                    onThemeChange={handleThemeChange}
+                    currency={currency}
+                    onCurrencyChange={handleCurrencyChange}
+                    fxRate={fxRate}
+                    onFxRateChange={handleFxRateChange}
+                    liveFeedActive={liveFeedActive}
+                    onToggleLiveFeed={() => setLiveFeedActive((v) => !v)}
+                    onResetDemo={handleResetDemo}
+                  />
+                )}
 
-              {activeRoute === "asset-detail" && selectedAsset && (
-                <AssetDetailView
-                  asset={selectedAsset}
-                  holding={selectedHolding}
-                  metrics={metrics}
-                  transactions={transactions}
-                  watchlist={watchlist}
-                  alerts={alerts}
-                  currency={currency}
-                  fxRate={fxRate}
-                  backLabel={ROUTE_BACK_LABELS[previousRoute] ?? "Back to Dashboard"}
-                  onBack={() => setActiveRoute(previousRoute)}
-                  onTrade={(sym) => handleOpenQuickTrade(sym)}
-                  onToggleWatchlist={handleToggleWatchlist}
-                  onAddAlert={handleAddAlert}
-                />
-              )}
-            </>
-          )}
+                {activeRoute === "asset-detail" && (
+                  <AssetDetailView
+                    asset={selectedAsset}
+                    holding={selectedHolding}
+                    metrics={metrics}
+                    transactions={transactions}
+                    watchlist={watchlist}
+                    alerts={alerts}
+                    currency={currency}
+                    theme={theme}
+                    fxRate={fxRate}
+                    backLabel={ROUTE_BACK_LABELS[previousRoute] ?? "Back to Dashboard"}
+                    onBack={() => setActiveRoute(previousRoute)}
+                    onTrade={(sym) => handleOpenQuickTrade(sym)}
+                    onToggleWatchlist={handleToggleWatchlist}
+                    onAddAlert={handleAddAlert}
+                  />
+                )}
+              </Suspense>
+            )}
+          </ErrorBoundary>
         </main>
       </div>
 

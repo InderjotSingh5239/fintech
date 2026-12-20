@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { CurrencyCode, RiskTolerance, ThemeMode, UserProfile } from "../types/investment";
+import { apiFetch } from "../utils/api";
 
 export interface AuthSuccessPayload {
   token: string;
@@ -13,6 +14,7 @@ export interface AuthSuccessPayload {
     currency: CurrencyCode;
     theme: ThemeMode;
     fxRate: number;
+    authProvider?: "supabase" | "local" | "demo";
   };
 }
 
@@ -68,16 +70,11 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/login", {
+      const data = await apiFetch<AuthSuccessPayload>("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: trimmedEmail, password }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Sign in failed.");
-      }
-      onAuthSuccess(data as AuthSuccessPayload);
+      onAuthSuccess(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in.");
     } finally {
@@ -90,9 +87,8 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
     setError("");
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/register", {
+      const data = await apiFetch<AuthSuccessPayload>("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
@@ -102,11 +98,7 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
           marketFocus,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Registration failed.");
-      }
-      onAuthSuccess(data as AuthSuccessPayload);
+      onAuthSuccess(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to create account.");
       setStep(1);
@@ -119,12 +111,8 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
     setError("");
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/demo", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Unable to open demo workspace.");
-      }
-      onAuthSuccess(data as AuthSuccessPayload);
+      const data = await apiFetch<AuthSuccessPayload>("/api/auth/demo", { method: "POST" });
+      onAuthSuccess(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to open demo workspace.");
     } finally {

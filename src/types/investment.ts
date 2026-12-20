@@ -17,12 +17,14 @@ export type Exchange = "NSE" | "NASDAQ" | "LIQUID";
 export type RiskTolerance = "Conservative" | "Moderate" | "Aggressive";
 
 export interface UserProfile {
+  id?: string;
   name: string;
   email: string;
   tier: string;
   riskTolerance: RiskTolerance;
   marketFocus: "Both" | "NSE" | "NASDAQ";
   onboarded: boolean;
+  authProvider?: "supabase" | "local" | "demo";
 }
 
 export interface Holding {
@@ -118,6 +120,67 @@ export interface MarketFeedMeta {
   fallbackReason?: string;
   liveCount?: number;
   totalCount?: number;
+  rateLimited?: boolean;
+}
+
+export interface MarketNewsItem {
+  id: string;
+  headline: string;
+  summary: string;
+  source: string;
+  url: string;
+  datetime: number;
+  category: string;
+  related?: string;
+  image?: string;
+  feedSource: MarketFeedSource;
+}
+
+export interface CompanyProfile {
+  symbol: string;
+  name: string;
+  exchange: string;
+  sector: string;
+  industry?: string;
+  country?: string;
+  currency?: string;
+  marketCapLabel: string;
+  weburl?: string;
+  logo?: string;
+  ipo?: string;
+  peRatio: number;
+  beta: number;
+  feedSource: MarketFeedSource;
+  provider: string;
+}
+
+export interface TechnicalIndicators {
+  symbol: string;
+  rsi14: number | null;
+  sma20: number | null;
+  sma50: number | null;
+  ema12: number | null;
+  ema26: number | null;
+  macd: number | null;
+  signal: "Bullish" | "Neutral" | "Bearish";
+  provider: string;
+  feedSource: MarketFeedSource;
+}
+
+export interface SavedAiInsight {
+  id: string;
+  category: "portfolio_insight" | "chat_analysis" | "news_summary";
+  title: string;
+  body: string;
+  confidencePct?: number;
+  createdAt: string;
+}
+
+export interface ReportRecord {
+  id: string;
+  reportType: string;
+  format: "CSV" | "JSON" | "HTML" | "PRINT";
+  generatedAt: string;
 }
 
 export interface HistoricalBar {
